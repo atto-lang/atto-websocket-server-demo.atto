@@ -1,0 +1,33 @@
+// Executable Oreslang guest acceptance target (not yet executed).
+// This test intentionally uses Oreslang imports and Result<T,E>, no Java.
+// Expected process exit: 42. Any compiler failure or unexpected exit fails.
+//
+// This tests message classification and payload limits only. The host adapter
+// must independently prove RFC 6455 masking, fragments, UTF-8 and socket I/O.
+import fnc {allowed_echo_bytes, echo_text} from "../src/echo_contract.atto";
+
+pub fnc main(): int {
+  val Result<int, String> text = allowed_echo_bytes(1, 40, 1024);
+  val Result<int, String> binary = allowed_echo_bytes(2, 2, 1024);
+  val Result<int, String> empty_text = allowed_echo_bytes(1, 0, 1024);
+  val Result<int, String> ping = allowed_echo_bytes(9, 0, 1024);
+  val Result<int, String> close = allowed_echo_bytes(8, 0, 1024);
+  val Result<int, String> fragmented_opcode = allowed_echo_bytes(0, 4, 1024);
+  val Result<int, String> oversized = allowed_echo_bytes(2, 1025, 1024);
+  val Result<int, String> negative = allowed_echo_bytes(1, -1, 1024);
+  val Result<int, String> bad_limit = allowed_echo_bytes(2, 2, 65537);
+
+  if !(text.is_ok() && binary.is_ok() && empty_text.is_ok()); then
+    return 11;
+  fi
+  if ping.is_ok() || close.is_ok() || fragmented_opcode.is_ok(); then
+    return 12;
+  fi
+  if oversized.is_ok() || negative.is_ok() || bad_limit.is_ok(); then
+    return 13;
+  fi
+  if echo_text("native-oreslang-echo") != "native-oreslang-echo"; then
+    return 14;
+  fi
+  return text.unwrap() + binary.unwrap();
+}

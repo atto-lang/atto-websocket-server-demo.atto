@@ -1,25 +1,10 @@
 # atto-websocket-server-demo.atto
 
-WebSocket server example demonstrating asynchronous connections and actors in AttoLang.
+Bounded localhost WebSocket text echo through a real AttoLang actor.
 
-## Demonstration focus
+Migration preserves the destination README history and imports the source proposal
+from ores-truffle-oreslang/oreslang-websocket-server-demo.ores PR #9.
+Execution results and the supported transport slice are recorded in docs/EXECUTION.md.
 
-WebSocket connections, channel events, and message handling.
-
-## Running the example
-
-Inspect the checked-in source, project manifest, and workflows for supported compiler backends and actual run commands. Source files use the intended `.atto` extension for AttoLang; backend support must be confirmed rather than presumed.
-
-## Expected verification
-
-Examples should document their dependencies, expected output, negative/error cases, and exact compiler/runtime versions used to verify execution. Host-side tests do not establish AttoLang guest execution.
-
-## Status
-
-This README describes the demonstration's intended purpose. Current executable coverage and feature support should be verified against code and CI.
-
-## AttoLang ecosystem
-
-- [AttoLang](https://github.com/atto-lang)
-- [Specification](https://github.com/atto-lang/atto-spec)
-- [Platform conformance](https://github.com/atto-lang/atto-platform-conformance)
+WebSocket connections, channel events, and message handling are the demonstration
+focus. Host-side checks alone do not establish AttoLang guest execution.
