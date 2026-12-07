@@ -147,6 +147,16 @@ For browser/mobile WebSocket workloads where bounded connection age is acceptabl
 | Cross-instance fanout | SQS/SNS/EventBridge or Redis service | Pub/Sub / Memorystore Redis / Firestore realtime |
 | Always-on Atto channel consumer | ECS/Fargate task | GKE Deployment or always-on service |
 
+## Canonical design and deployment references
+
+- [AttoLang channel gateway specification proposal](https://github.com/atto-lang/atto-spec/pull/586)
+- [Shared session/channel gateway contract](https://github.com/atto-lang/atto-common-source/pull/287)
+- [22-case platform conformance registry](https://github.com/atto-lang/atto-platform-conformance/pull/1561)
+- [AWS Network Load Balancer TCP idle timeout](https://docs.aws.amazon.com/elasticloadbalancing/latest/network/network-load-balancers.html)
+- [AWS API Gateway WebSocket quotas](https://docs.aws.amazon.com/apigateway/latest/developerguide/apigateway-execution-service-websocket-limits-table.html)
+- [Cloud Run WebSockets](https://docs.cloud.google.com/run/docs/triggering/websockets)
+- [Pub/Sub push delivery](https://docs.cloud.google.com/pubsub/docs/push)
+
 ## Correctness rules
 
 1. Queue admission is not worker completion.
