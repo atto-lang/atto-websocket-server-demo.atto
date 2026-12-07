@@ -137,6 +137,17 @@ For browser/mobile WebSocket workloads where bounded connection age is acceptabl
 - Share channel events through an external service such as Redis Pub/Sub or Firestore realtime updates, not another instance's in-memory actor.
 - Pub/Sub push can invoke an HTTPS Cloud Run service/function. A success response acknowledges delivery; failures/ack-deadline expiry can cause redelivery. Acknowledge only after the next durable hop has accepted the work.
 
+## Two queue-consumer deployment modes
+
+The Atto ChannelActor can be used in either of two ways:
+
+- **Managed trigger:** Atto publishes to SQS/PubSub. SQS event-source mapping activates Lambda, or Pub/Sub push activates Cloud Run. This is the natural scale-to-zero worker mode.
+- **Atto resident puller:** keep one ChannelActor per configured queue/channel/partition alive as a specialized queue listener. It pulls bounded messages, mostly passes them through to the configured Lambda/Cloud Run worker, and routes correlated results to sessions. It needs at least one running dispatcher replica and cannot scale to zero while expected to poll.
+
+For AWS resident pull, the ChannelActor polls SQS and asynchronously invokes the approved Lambda or worker endpoint. Delete the SQS message only after the next hop durably accepts it; async Lambda acceptance is not the business-effect receipt. For GCP resident pull, it pulls Pub/Sub, dispatches to authenticated Cloud Run, and ACKs only after durable worker/request acceptance. Extend visibility/ack deadlines while bounded work is in flight; on known failure release/NACK or allow redelivery.
+
+Keep separate budgets for raw listener replicas and resident queue-dispatcher replicas. A managed API Gateway/Cloud Run WebSocket edge can own the physical session while an Atto resident queue actor stays live elsewhere. Do not run a provider-managed subscription and Atto puller against the same consumer group unless competing consumers are explicitly intended.
+
 ## Decision table
 
 | Requirement | AWS fit | GCP fit |
