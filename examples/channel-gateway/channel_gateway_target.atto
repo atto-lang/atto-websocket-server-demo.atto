@@ -45,6 +45,38 @@ define actor ConnectionSession as
     end
 end
 
+// Optional resident queue-pull mode: one configured dispatcher actor per
+// queue/channel/partition. It must remain in a live placement while pull mode
+// is enabled; a suspended/scale-to-zero process cannot poll.
+// Provider-managed SQS event-source or Pub/Sub push is the alternative mode.
+define actor ChannelQueueDispatcher as
+    suspends fnc run(queue: QueueCapability, worker: WorkerCapability) as
+        loop {
+            // Pull only while downstream concurrency/credits are available.
+            let batch = await queue.pull_bounded_async(32)
+            for item in batch {
+                let handoff = await worker.dispatch_async(
+                    item.with_idempotency_key()
+                )
+                match handoff over
+                    DurableAccepted(receipt) ->
+                        // Source ACK follows durable next-hop admission.
+                        // It is not the worker-effect or client-delivery receipt.
+                        await queue.ack_async(item.delivery_token, receipt)
+                    KnownFailure(error) ->
+                        await queue.release_or_nack_async(item.delivery_token)
+                    UncertainOutcome(key) ->
+                        // Reconcile uncertain effects; don't blindly replay.
+                        await queue.reconcile_async(item.delivery_token, key)
+                end
+            }
+            if batch.size() eq 0 then
+                await queue.wait_for_next_async()
+            end
+        }
+    end
+end
+
 define actor ChannelActor as
     // One logical owner per tenant/channel/partition; many sessions attach.
     // The actor owns queue policy and routing, not physical client sockets.
