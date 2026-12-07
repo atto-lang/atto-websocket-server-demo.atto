@@ -157,6 +157,12 @@ For browser/mobile WebSocket workloads where bounded connection age is acceptabl
 - [Cloud Run WebSockets](https://docs.cloud.google.com/run/docs/triggering/websockets)
 - [Pub/Sub push delivery](https://docs.cloud.google.com/pubsub/docs/push)
 
+## AttoCo deployment companions
+
+- [Connection gateway deployment intent — atto-cloud-control-plane.rs #10](https://github.com/atto-co/atto-cloud-control-plane.rs/pull/10).
+- [Network ingress/session policy — atto-network.rs #5](https://github.com/atto-co/atto-network.rs/pull/5).
+- [AWS/GCP IaC blueprints — atto-infra #3](https://github.com/atto-co/atto-infra/pull/3).
+
 ## Correctness rules
 
 1. Queue admission is not worker completion.
