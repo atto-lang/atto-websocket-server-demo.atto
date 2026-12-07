@@ -1,0 +1,126 @@
+// DRAFT TARGET ONLY — NOT YET COMPILER-VERIFIED.
+// This example expresses the intended AttoLang topology for a long-lived
+// channel gateway. Queue, session-registry and ingress capabilities are
+// proposed host adapters; this file is a design fixture, not runnable source.
+//
+// Ownership model:
+//   * supervisor owns the listener and accept loop;
+//   * one ConnectionSession actor owns each affine client socket;
+//   * one ChannelActor owns each tenant/channel or partition;
+//   * ephemeral workers receive durable requests and publish correlated replies.
+//
+// Never give a channel actor a raw client socket. Never let worker/Lambda
+// invocations own a client connection. A reconnect creates a new socket epoch.
+
+define actor ConnectionSession as
+    // The session receives only bounded, authenticated envelopes after the
+    // listener has moved the affine socket into this actor's ownership.
+    suspends fnc run(session: SessionCapability, socket: NioConnection) as
+        let halves = socket.split()
+        let reader = halves.first()
+        let writer = halves.second()
+
+        // Exactly one reader parses the raw byte stream. It forwards requests
+        // to a channel actor; it does not call Lambda synchronously.
+        task {
+            loop {
+                let frame = await reader.read_owned_bytes_async(65536)
+                if frame.size() eq 0 then
+                    break
+                end
+                let request = decode_and_authenticate(frame)?
+                await channel_router.forward_async(
+                    request.with_session_epoch(session.epoch())
+                )
+            }
+        }
+
+        // Exactly one writer owns outbound ordering for this connection.
+        task {
+            loop {
+                let reply = await session.next_bounded_reply_async()
+                await writer.write_owned_bytes_async(encode_reply(reply))
+            }
+        }
+    end
+end
+
+// Optional resident queue-pull mode: one configured dispatcher actor per
+// queue/channel/partition. It must remain in a live placement while pull mode
+// is enabled; a suspended/scale-to-zero process cannot poll.
+// Provider-managed SQS event-source or Pub/Sub push is the alternative mode.
+define actor ChannelQueueDispatcher as
+    suspends fnc run(queue: QueueCapability, worker: WorkerCapability) as
+        loop {
+            // Pull only while downstream concurrency/credits are available.
+            let batch = await queue.pull_bounded_async(32)
+            for item in batch {
+                let handoff = await worker.dispatch_async(
+                    item.with_idempotency_key()
+                )
+                match handoff over
+                    DurableAccepted(receipt) ->
+                        // Source ACK follows durable next-hop admission.
+                        // It is not the worker-effect or client-delivery receipt.
+                        await queue.ack_async(item.delivery_token, receipt)
+                    KnownFailure(error) ->
+                        await queue.release_or_nack_async(item.delivery_token)
+                    UncertainOutcome(key) ->
+                        // Reconcile uncertain effects; don't blindly replay.
+                        await queue.reconcile_async(item.delivery_token, key)
+                end
+            }
+            if batch.size() eq 0 then
+                await queue.wait_for_next_async()
+            end
+        }
+    end
+end
+
+define actor ChannelActor as
+    // One logical owner per tenant/channel/partition; many sessions attach.
+    // The actor owns queue policy and routing, not physical client sockets.
+    suspends fnc run(channel: ChannelCapability) as
+        loop {
+            let event = await channel.next_event_async()
+            match event over
+                ClientRequest(request) ->
+                    // Durable acceptance precedes Accepted response. A queue
+                    // event source activates the short-lived worker.
+                    let receipt = await channel.worker_queue().enqueue_async(
+                        request.with_server_minted_scope()
+                    )
+                    await channel.publish_session_reply_async(
+                        request.session_id,
+                        request.connection_epoch,
+                        Accepted(receipt.request_id)
+                    )
+
+                WorkerResult(result) ->
+                    if channel.session_registry().is_current(
+                        result.session_id,
+                        result.connection_epoch
+                    ) then
+                        await channel.session_registry().send_bounded_async(result)
+                    else
+                        await channel.result_store().retain_or_expire_async(result)
+                    end
+                end
+            end
+        }
+    end
+end
+
+pub suspends fnc main() as
+    // A privileged host/supervisor supplies the listener capability after
+    // endpoint, TLS, NETWORK permission and resource-budget admission.
+    let listener = await ingress.open_listener_async()
+    let channels = await channel_registry.load_configured_channels_async()
+
+    // Listener accept dispatches each socket into one session actor.
+    // It is not a guest actor's permission to bind arbitrary public ports.
+    loop {
+        let accepted = await listener.accept_async()
+        await session_registry.spawn_session_async(accepted, channels)
+    }
+end

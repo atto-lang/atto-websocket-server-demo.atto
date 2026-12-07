@@ -2,6 +2,9 @@
 
 # atto-websocket-server-demo.atto
 
+**Status: empty-demo bootstrap.** There is **No actual WebSocket listener** shipped by this repository yet. The channel-gateway architecture and `.atto` source sketch below are design targets only; they are not an executable guest implementation and do not change the bootstrap evidence manifest.
+
+
 WebSocket server example demonstrating asynchronous connections and actors in AttoLang.
 
 ## Canonical naming and documentation migration
@@ -23,6 +26,12 @@ Examples should document their dependencies, expected output, negative/error cas
 ## Status
 
 This README describes the demonstration's intended purpose. Current executable coverage and feature support should be verified against code and CI.
+
+## Long-lived channel gateway (draft)
+
+The new [channel gateway reference architecture](docs/CHANNEL_GATEWAY_REFERENCE_ARCHITECTURE_V1.md) separates persistent client sessions from ephemeral Lambda/function workers. The target Atto source sketch is [channel_gateway_target.atto](examples/channel-gateway/channel_gateway_target.atto); it is explicitly NOT compiler-verified and uses proposed host adapters for ingress, session registry and durable queues.
+
+The deployment guide compares AWS NLB + ECS/Fargate + SQS/Lambda with GCP GKE/Compute Engine + Pub/Sub push workers, and documents the bounded AWS API Gateway WebSocket and Cloud Run WebSocket alternatives. Raw TCP listener availability and Cloud Run/API Gateway connection lifetimes are not treated as portable language guarantees.
 
 ## AttoLang ecosystem
 
