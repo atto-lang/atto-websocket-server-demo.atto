@@ -2,6 +2,9 @@
 
 # atto-websocket-server-demo.atto
 
+**Status: empty-demo bootstrap.** There is **No actual WebSocket listener** shipped by this repository yet. The channel-gateway architecture and `.atto` source sketch below are design targets only; they are not an executable guest implementation and do not change the bootstrap evidence manifest.
+
+
 WebSocket server example demonstrating asynchronous connections and actors in AttoLang.
 
 ## Canonical naming and documentation migration
