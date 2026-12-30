@@ -34,6 +34,10 @@ printf '#!/usr/bin/env python3\n' > "$test_repo/runner"
 git -C "$test_repo" add .
 check_bad
 git -C "$test_repo" rm -q -f -- runner
+ln -s hello.ores "$test_repo/src/alias.atto"
+git -C "$test_repo" add .
+check_bad
+git -C "$test_repo" rm -q -f -- src/alias.atto
 ln -s hello.ores "$test_repo/src/alias.ores"
 git -C "$test_repo" add .
 check_bad
@@ -70,4 +74,4 @@ printf 'a%.0s' {1..40} > "$test_repo/SOURCE_REF"
 printf '\n' >> "$test_repo/SOURCE_REF"
 git -C "$test_repo" add SOURCE_REF
 check_ok
-printf 'SOURCE_POLICY_NEGATIVE_TESTS_PASS scenarios=12\n'
+printf 'SOURCE_POLICY_NEGATIVE_TESTS_PASS scenarios=13\n'

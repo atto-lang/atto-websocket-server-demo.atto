@@ -40,8 +40,10 @@ jobs:
         run: |
           set -euo pipefail
           n="$(git ls-files -- '*.ores' | wc -l | tr -d ' ')"
+          current="$(git ls-files -- '*.atto' | wc -l | tr -d ' ')"
+          printf 'STRUCTURAL_ONLY tracked_atto_sources=%s\n' "$current"
           printf 'STRUCTURAL_ONLY tracked_ores_sources=%s\n' "$n"
-          printf 'NOT_EXECUTED: no genuine compiler or .ores guest was invoked\n'
+          printf 'NOT_EXECUTED: no genuine compiler or guest was invoked\n'
 
       - name: Test adversarial source-policy regressions
         shell: bash

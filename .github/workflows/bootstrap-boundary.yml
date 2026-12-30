@@ -20,7 +20,7 @@ jobs:
           grep -Fq '**Status: empty-demo bootstrap.**' README.md
           grep -Fq 'No actual WebSocket listener' README.md
           test -z "$(find . -path ./.git -prune -o -type l -print -quit)"
-          if find . -path ./.git -prune -o -type f -name '*.ores' -print -quit | grep -q .; then
+          if find . -path ./.git -prune -o -type f \( -name '*.atto' -o -name '*.ores' \) -print -quit | grep -q .; then
             echo 'Native guest source was added while README still declares an empty bootstrap.' >&2
             exit 1
           fi

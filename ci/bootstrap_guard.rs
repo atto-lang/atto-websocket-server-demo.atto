@@ -26,7 +26,7 @@ fn valid_sha(s: &str) -> bool {
 
 fn forbidden_path(path: &str) -> bool {
     let p = path.to_ascii_lowercase();
-    p.ends_with(".ores") || p.ends_with(".py") || p.ends_with(".pyi")
+    p.ends_with(".atto") || p.ends_with(".ores") || p.ends_with(".py") || p.ends_with(".pyi")
         || p.ends_with(".ipynb") || p.ends_with("/pom.xml") || p == "pom.xml"
         || p.ends_with("/cargo.toml") || p == "cargo.toml"
         || p.ends_with("/package.json") || p == "package.json"
@@ -152,7 +152,7 @@ mod tests {
 
     #[test]
     fn python_and_case_variant_guest_source_denied() {
-        for p in ["src/hello.ores", "src/HELLO.ORES", "tests/tool.PY", "tool.PYI", "a.ipynb", "pom.xml", "demo/Cargo.toml", "go.mod"] {
+        for p in ["src/hello.atto", "src/HELLO.ATTO", "src/hello.ores", "src/HELLO.ORES", "tests/tool.PY", "tool.PYI", "a.ipynb", "pom.xml", "demo/Cargo.toml", "go.mod"] {
             assert!(forbidden_path(p), "must deny {p}");
         }
         for p in ["ci/bootstrap_guard.rs", "ci/source-policy.sh", "README.md"] {
