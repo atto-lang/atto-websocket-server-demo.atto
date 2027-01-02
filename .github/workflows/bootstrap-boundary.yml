@@ -20,8 +20,7 @@ jobs:
           grep -Fq '**Status: empty-demo bootstrap.**' README.md
           grep -Fq 'No actual WebSocket listener' README.md
           test -z "$(find . -path ./.git -prune -o -type l -print -quit)"
-          if find . -path ./.git -prune -o -type f \( -name '*.atto' -o -name '*.ores' \) -print -quit | grep -q .; then
-            echo 'Native guest source was added while README still declares an empty bootstrap.' >&2
-            exit 1
-          fi
+          # Match the status gate's exact path, file mode and blob policy.
+          rustc --edition=2021 -D warnings ci/bootstrap_guard.rs -o "$RUNNER_TEMP/bootstrap-boundary"
+          "$RUNNER_TEMP/bootstrap-boundary"
           echo 'BOOTSTRAP_BOUNDARY_PASS; listener and guest execution remain NOT_EXECUTED.'

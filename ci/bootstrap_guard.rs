@@ -24,6 +24,15 @@ fn valid_sha(s: &str) -> bool {
     s.len() == 40 && s.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
 }
 
+// The only allowed source is the existing non-executable design sketch.
+// Any edit, mode change, or additional source requires a new review.
+const DESIGN_PATH: &str = "examples/channel-gateway/channel_gateway_target.atto";
+const DESIGN_BLOB: &str = "011627540387ee644644be617f33947461b84da5";
+
+fn pinned_design(path: &str, mode: &str, blob: &str) -> bool {
+    path == DESIGN_PATH && mode == "100644" && blob == DESIGN_BLOB
+}
+
 fn forbidden_path(path: &str) -> bool {
     let p = path.to_ascii_lowercase();
     p.ends_with(".atto") || p.ends_with(".ores") || p.ends_with(".py") || p.ends_with(".pyi")
@@ -93,11 +102,13 @@ fn check() -> Result<usize, Box<dyn Error>> {
         }
         let record = String::from_utf8(item.to_vec())?;
         let (metadata, path) = record.split_once('\t').ok_or("invalid Git index entry")?;
-        let mode = metadata.split_whitespace().next().ok_or("missing Git mode")?;
+        let mut fields = metadata.split_whitespace();
+        let mode = fields.next().ok_or("missing Git mode")?;
+        let blob = fields.next().ok_or("missing Git blob")?;
         if !matches!(mode, "100644" | "100755") {
             return Err(format!("symlink/submodule/non-file entry is forbidden: {path}").into());
         }
-        if forbidden_path(path) {
+        if forbidden_path(path) && !pinned_design(path, mode, blob) {
             return Err(format!("executable source or Python tooling in bootstrap: {path}").into());
         }
         if !Path::new(path).is_file() || Path::new(path).is_symlink() {
@@ -140,6 +151,15 @@ fn main() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_the_pinned_design_is_exempt() {
+        assert!(forbidden_path(DESIGN_PATH));
+        assert!(pinned_design(DESIGN_PATH, "100644", DESIGN_BLOB));
+        assert!(!pinned_design(DESIGN_PATH, "100755", DESIGN_BLOB));
+        assert!(!pinned_design(DESIGN_PATH, "100644", &"0".repeat(40)));
+        assert!(!pinned_design("examples/other.atto", "100644", DESIGN_BLOB));
+    }
 
     #[test]
     fn baseline_manifest_keeps_all_evidence_false() {
